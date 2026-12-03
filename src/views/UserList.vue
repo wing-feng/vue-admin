@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
 
 // 模拟一些假数据
 const allData = ref([
@@ -17,6 +17,8 @@ const formData = ref({
   status: "正常",
 });
 const editId = ref(null);
+const isLoading = ref(false);
+const formRef = ref(null);
 
 //使用computed实现实时过滤,查找用户
 const tableData = computed(() => {
@@ -42,24 +44,28 @@ const handleEdit = (row) => {
 
 //点击确定，提交数据
 const submitForm = () => {
-  if (!formData.value.name) {
-    alert("请输入用户姓名！");
-    return;
-  }
-  if (editId.value !== null) {
-    const index = allData.value.findIndex((item) => item.id === editId.value);
-    if (index !== -1) {
-      allData.value[index] = { ...formData.value, id: editId.value };
+  formRef.value.validate((valid) => {
+    if (valid) {
+      if (editId.value !== null) {
+        const index = allData.value.findIndex(
+          (item) => item.id === editId.value,
+        );
+        if (index !== -1) {
+          allData.value[index] = { ...formData.value, id: editId.value };
+        }
+      } else {
+        const newId =
+          allData.value.length > 0
+            ? allData.value[allData.value.length - 1].id + 1
+            : 1;
+        allData.value.push({ ...formData.value, id: newId });
+      }
+      dialogVisible.value = false;
+    } else {
+      console.log("表单校验失败");
+      return false;
     }
-  } else {
-    const newId =
-      allData.value.length > 0
-        ? allData.value[allData.value.length - 1].id + 1
-        : 1;
-    allData.value.push({ ...formData.value, id: newId });
-  }
-
-  dialogVisible.value = false;
+  });
 };
 
 //删除用户
@@ -70,6 +76,47 @@ const handleDelete = (index, row) => {
       allData.value.splice(realIndex, 1);
     }
   }
+};
+
+//模拟获取数据函数
+const fetchData = () => {
+  isLoading.value = true;
+  setTimeout(() => {
+    allData.value = [
+      { id: 1, name: "张三", age: 20, role: "超级管理员", status: "正常" },
+      { id: 2, name: "李四", age: 22, role: "普通用户", status: "禁用" },
+      { id: 3, name: "王五", age: 19, role: "普通用户", status: "正常" },
+    ];
+    isLoading.value = false;
+  }, 1000);
+};
+
+onMounted(() => {
+  fetchData();
+});
+
+//定义校验规则
+const rules = {
+  name: [
+    { required: true, message: "请输入用户姓名", trigger: "blur" },
+    { min: 2, max: 10, message: "姓名长度在2到10个字符", trigger: "blur" },
+  ],
+  age: [
+    { required: true, message: "请输入年龄", trigger: "blur" },
+    {
+      type: "number",
+      message: "年龄必须是数字",
+      trigger: "blur",
+      transform: (value) => Number(value),
+    },
+    {
+      type: "number",
+      min: 1,
+      max: 120,
+      message: "年龄必须在1到120之间",
+      trigger: "blur",
+    },
+  ],
 };
 </script>
 
@@ -88,7 +135,13 @@ const handleDelete = (index, row) => {
     </div>
 
     <!-- 核心表格 -->
-    <el-table :data="tableData" border style="width: 100%" stripe>
+    <el-table
+      :data="tableData"
+      v-loading="isLoading"
+      border
+      style="width: 100%"
+      stripe
+    >
       <el-table-column prop="id" label="ID" width="80" align="center" />
       <el-table-column prop="name" label="姓名" align="center" />
       <el-table-column prop="age" label="年龄" align="center" />
@@ -133,11 +186,16 @@ const handleDelete = (index, row) => {
       :title="editId ? '编辑用户' : '新增用户'"
       width="500px"
     >
-      <el-form :model="formData" label-width="80px">
-        <el-form-item label="姓名">
+      <el-form
+        :model="formData"
+        :rules="rules"
+        ref="formRef"
+        label-width="80px"
+      >
+        <el-form-item label="姓名" prop="name">
           <el-input v-model="formData.name" placeholder="请输入姓名"></el-input>
         </el-form-item>
-        <el-form-item label="年龄">
+        <el-form-item label="年龄" prop="age">
           <el-input
             v-model="formData.age"
             type="number"
