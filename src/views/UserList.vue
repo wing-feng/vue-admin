@@ -1,12 +1,10 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
+import axios, { all } from "axios";
+import { ElMessage, ElMessageBox } from "element-plus";
 
 // 模拟一些假数据
-const allData = ref([
-  { id: 1, name: "张三", age: 20, role: "超级管理员", status: "正常" },
-  { id: 2, name: "李四", age: 22, role: "普通用户", status: "禁用" },
-  { id: 3, name: "王五", age: 19, role: "普通用户", status: "正常" },
-]);
+const allData = ref([]);
 
 const searchKetword = ref("");
 const dialogVisible = ref(false);
@@ -61,6 +59,12 @@ const submitForm = () => {
         allData.value.push({ ...formData.value, id: newId });
       }
       dialogVisible.value = false;
+      //判断是新增还是编辑
+      if (editId.value !== null) {
+        ElMessage.success("修改用户信息成功！");
+      } else {
+        ElMessage.success("新增用户成功！");
+      }
     } else {
       console.log("表单校验失败");
       return false;
@@ -70,25 +74,47 @@ const submitForm = () => {
 
 //删除用户
 const handleDelete = (index, row) => {
-  if (confirm(`确定要删除用户【${row.name}】吗？`)) {
-    const realIndex = allData.value.findIndex((item) => item.id === row.id);
-    if (realIndex !== -1) {
-      allData.value.splice(realIndex, 1);
-    }
-  }
+  ElMessageBox.confirm(
+    `确定要删除用户【${row.name}】吗？此操作不可恢复。`,
+    "系统警告",
+    {
+      confirmButtonText: "确定删除",
+      cancelButtonText: "取消",
+      type: "warning", //弹出黄色警告图标
+    },
+  )
+    .then(() => {
+      const realIndex = allData.value.findIndex((item) => item.id === row.id);
+      if (realIndex !== -1) {
+        allData.value.splice(realIndex, 1);
+        ElMessage.success("删除成功！");
+      }
+    })
+    .catch(() => {
+      ElMessage.info("已取消删除");
+    });
 };
 
 //模拟获取数据函数
-const fetchData = () => {
+const fetchData = async () => {
   isLoading.value = true;
-  setTimeout(() => {
-    allData.value = [
-      { id: 1, name: "张三", age: 20, role: "超级管理员", status: "正常" },
-      { id: 2, name: "李四", age: 22, role: "普通用户", status: "禁用" },
-      { id: 3, name: "王五", age: 19, role: "普通用户", status: "正常" },
-    ];
+  try {
+    const res = await axios.get("https://jsonplaceholder.typicode.com/users");
+    allData.value = res.data.map((user) => {
+      return {
+        id: user.id,
+        name: user.name,
+        age: Math.floor(Math.random() * 40) + 18,
+        role: user.id === 1 ? "超级管理员" : "普通用户",
+        status: user.id % 3 === 0 ? "禁用" : "正常",
+      };
+    });
+  } catch (error) {
+    console.error("获取数据失败", error);
+    alert("网络请求失败，请稍后再试！");
+  } finally {
     isLoading.value = false;
-  }, 1000);
+  }
 };
 
 onMounted(() => {
@@ -99,7 +125,7 @@ onMounted(() => {
 const rules = {
   name: [
     { required: true, message: "请输入用户姓名", trigger: "blur" },
-    { min: 2, max: 10, message: "姓名长度在2到10个字符", trigger: "blur" },
+    { min: 2, max: 30, message: "姓名长度在2到30个字符", trigger: "blur" },
   ],
   age: [
     { required: true, message: "请输入年龄", trigger: "blur" },
@@ -118,6 +144,16 @@ const rules = {
     },
   ],
 };
+
+//分页器
+const currentPage = ref(1);
+const pageSize = ref(5);
+const pagedData = computed(() => {
+  const list = tableData.value;
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return list.slice(start, end);
+});
 </script>
 
 <template>
@@ -136,7 +172,7 @@ const rules = {
 
     <!-- 核心表格 -->
     <el-table
-      :data="tableData"
+      :data="pagedData"
       v-loading="isLoading"
       border
       style="width: 100%"
@@ -178,7 +214,13 @@ const rules = {
 
     <!-- 底部分页 -->
     <div style="margin-top: 20px; display: flex; justify-content: flex-end">
-      <el-pagination background layout="prev, pager, next" :total="100" />
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        background
+        layout="total,prev, pager, next"
+        :total="tableData.length"
+      />
     </div>
     <!-- 新增用户的弹窗 -->
     <el-dialog
