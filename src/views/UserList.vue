@@ -1,22 +1,14 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import axios, { all } from "axios";
+import axios from "axios";
 import { ElMessage, ElMessageBox } from "element-plus";
+import UserForm from "../components/UserForm.vue";
 
 // 模拟一些假数据
 const allData = ref([]);
-
-const searchKetword = ref("");
-const dialogVisible = ref(false);
-const formData = ref({
-  name: "",
-  age: "",
-  role: "普通用户",
-  status: "正常",
-});
-const editId = ref(null);
-const isLoading = ref(false);
 const formRef = ref(null);
+const searchKetword = ref("");
+const isLoading = ref(false);
 
 //使用computed实现实时过滤,查找用户
 const tableData = computed(() => {
@@ -28,48 +20,25 @@ const tableData = computed(() => {
 
 //新增用户按钮，打开弹窗
 const handleAdd = () => {
-  formData.value = { name: "", age: "", role: "普通用户", status: "正常" };
-  editId.value = null;
-  dialogVisible.value = true;
+  formRef.value.open();
 };
 
 //编辑按钮逻辑
 const handleEdit = (row) => {
-  formData.value = { ...row };
-  editId.value = row.id;
-  dialogVisible.value = true;
+  formRef.value.open(row);
 };
 
-//点击确定，提交数据
-const submitForm = () => {
-  formRef.value.validate((valid) => {
-    if (valid) {
-      if (editId.value !== null) {
-        const index = allData.value.findIndex(
-          (item) => item.id === editId.value,
-        );
-        if (index !== -1) {
-          allData.value[index] = { ...formData.value, id: editId.value };
-        }
-      } else {
-        const newId =
-          allData.value.length > 0
-            ? allData.value[allData.value.length - 1].id + 1
-            : 1;
-        allData.value.push({ ...formData.value, id: newId });
-      }
-      dialogVisible.value = false;
-      //判断是新增还是编辑
-      if (editId.value !== null) {
-        ElMessage.success("修改用户信息成功！");
-      } else {
-        ElMessage.success("新增用户成功！");
-      }
-    } else {
-      console.log("表单校验失败");
-      return false;
-    }
-  });
+const handleSaveSuccess = (newDate) => {
+  if (newDate.id) {
+    const index = allData.value.findIndex((item) => item.id === newDate.id);
+    if (index !== -1) allData.value[index] = newDate;
+  } else {
+    const newId =
+      allData.value.length > 0
+        ? allData.value[allData.value.length - 1].id + 1
+        : 1;
+    allData.value.push({ ...newDate, id: newId });
+  }
 };
 
 //删除用户
@@ -120,30 +89,6 @@ const fetchData = async () => {
 onMounted(() => {
   fetchData();
 });
-
-//定义校验规则
-const rules = {
-  name: [
-    { required: true, message: "请输入用户姓名", trigger: "blur" },
-    { min: 2, max: 30, message: "姓名长度在2到30个字符", trigger: "blur" },
-  ],
-  age: [
-    { required: true, message: "请输入年龄", trigger: "blur" },
-    {
-      type: "number",
-      message: "年龄必须是数字",
-      trigger: "blur",
-      transform: (value) => Number(value),
-    },
-    {
-      type: "number",
-      min: 1,
-      max: 120,
-      message: "年龄必须在1到120之间",
-      trigger: "blur",
-    },
-  ],
-};
 
 //分页器
 const currentPage = ref(1);
@@ -222,49 +167,6 @@ const pagedData = computed(() => {
         :total="tableData.length"
       />
     </div>
-    <!-- 新增用户的弹窗 -->
-    <el-dialog
-      v-model="dialogVisible"
-      :title="editId ? '编辑用户' : '新增用户'"
-      width="500px"
-    >
-      <el-form
-        :model="formData"
-        :rules="rules"
-        ref="formRef"
-        label-width="80px"
-      >
-        <el-form-item label="姓名" prop="name">
-          <el-input v-model="formData.name" placeholder="请输入姓名"></el-input>
-        </el-form-item>
-        <el-form-item label="年龄" prop="age">
-          <el-input
-            v-model="formData.age"
-            type="number"
-            placeholder="请输入年龄"
-          ></el-input>
-        </el-form-item>
-        <el-form-item label="角色">
-          <el-select v-model="formData.role" placeholder="请选择角色">
-            <el-option label="超级管理员" value="超级管理员" />
-            <el-option label="普通用户" value="普通用户" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="状态">
-          <el-radio-group v-model="formData.status">
-            <el-radio label="正常">正常</el-radio>
-            <el-radio label="禁用">禁用</el-radio>
-          </el-radio-group>
-        </el-form-item>
-      </el-form>
-
-      <!-- 弹窗底部的按钮 -->
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="dialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="submitForm">确定</el-button>
-        </span>
-      </template>
-    </el-dialog>
   </div>
+  <UserForm ref="formRef" @success="handleSaveSuccess"></UserForm>
 </template>
