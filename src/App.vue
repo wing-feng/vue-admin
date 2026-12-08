@@ -6,13 +6,20 @@ const router = useRouter();
 const route = useRoute();
 const isCollapse = ref(false); // 控制左侧菜单折叠
 
+//退出登录
+const handleLogout = () => {
+  localStorage.removeItem("token");
+  router.push("/login");
+};
+
 const handleSelect = (key) => {
   router.push(key);
 };
 </script>
 
 <template>
-  <el-container style="height: 100vh">
+  <router-view v-if="$route.path === '/login'"></router-view>
+  <el-container v-else style="height: 100vh">
     <!-- 左侧菜单栏 -->
     <el-aside
       :width="isCollapse ? '64px' : '220px'"
@@ -81,6 +88,9 @@ const handleSelect = (key) => {
             src="https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png"
           />
           <span style="font-size: 14px; color: #333">管理员 Admin</span>
+          <el-button type="danger" link @click="handleLogout"
+            >退出登录</el-button
+          >
         </div>
       </el-header>
 
