@@ -193,5 +193,5 @@ const pagedData = computed(() => {
     </el-card>
   </div>
 
-  <UserForm ref="userFormRef" @success="handleSaveSuccess" />
+  <UserForm ref="formRef" @success="handleSaveSuccess" />
 </template>
