@@ -95,7 +95,14 @@ const handleSelect = (key) => {
       </el-header>
 
       <!-- 核心内容区（路由出口） -->
-      <el-main style="background-color: #f0f2f5; padding: 20px">
+      <el-main
+        style="
+          background-color: #f0f2f5;
+          padding: 20px;
+          display: flex;
+          flex-direction: column;
+        "
+      >
         <!-- 面包屑导航（假装很高级） -->
         <el-breadcrumb separator="/" style="margin-bottom: 20px">
           <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
@@ -107,10 +114,10 @@ const handleSelect = (key) => {
         <!-- 路由渲染的地方 -->
         <div
           style="
-            background: white;
-            padding: 20px;
-            border-radius: 4px;
-            min-height: 500px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
           "
         >
           <router-view></router-view>

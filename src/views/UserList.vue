@@ -102,71 +102,96 @@ const pagedData = computed(() => {
 </script>
 
 <template>
-  <div>
-    <!-- 顶部操作栏 -->
-    <div
-      style="margin-bottom: 20px; display: flex; justify-content: space-between"
+  <!-- 最外层套个 div，让它撑满高度，不管 el-card 怎么限制 -->
+  <div
+    style="height: calc(100vh - 120px); display: flex; flex-direction: column"
+  >
+    <el-card
+      shadow="hover"
+      style="flex: 1; display: flex; flex-direction: column; border-radius: 8px"
+      :body-style="{
+        padding: '20px',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+      }"
     >
-      <el-input
-        v-model="searchKetword"
-        placeholder="请输入用户名搜索"
-        style="width: 250px"
-      ></el-input>
-      <el-button type="primary" @click="handleAdd">➕ 新增用户</el-button>
-    </div>
+      <!-- 顶部搜索栏 -->
+      <div
+        style="
+          margin-bottom: 20px;
+          display: flex;
+          justify-content: space-between;
+        "
+      >
+        <el-input
+          v-model="searchKeyword"
+          placeholder="请输入用户名搜索"
+          style="width: 250px"
+        />
+        <el-button type="primary" @click="handleAdd">➕ 新增用户</el-button>
+      </div>
 
-    <!-- 核心表格 -->
-    <el-table
-      :data="pagedData"
-      v-loading="isLoading"
-      border
-      style="width: 100%"
-      stripe
-    >
-      <el-table-column prop="id" label="ID" width="80" align="center" />
-      <el-table-column prop="name" label="姓名" align="center" />
-      <el-table-column prop="age" label="年龄" align="center" />
-      <el-table-column prop="role" label="角色" align="center" />
+      <!-- 表格区域：暴力撑开核心 1 -->
+      <div
+        style="flex: 1; overflow: hidden; display: flex; flex-direction: column"
+      >
+        <!-- 表格：暴力撑开核心 2 -->
+        <el-table
+          :data="pagedData"
+          v-loading="isLoading"
+          border
+          stripe
+          height="100%"
+          style="width: 100%; flex: 1"
+        >
+          <!-- 你的那些 el-table-column 保持原样 -->
+          <el-table-column prop="id" label="ID" width="80" align="center" />
+          <el-table-column prop="name" label="姓名" align="center" />
+          <el-table-column prop="age" label="年龄" align="center" />
+          <el-table-column prop="role" label="角色" align="center" />
+          <el-table-column label="状态" align="center">
+            <template #default="scope">
+              <el-tag
+                :type="scope.row.status === '正常' ? 'success' : 'danger'"
+              >
+                {{ scope.row.status }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" align="center" width="180">
+            <template #default="scope">
+              <el-button
+                size="small"
+                type="primary"
+                link
+                @click="handleEdit(scope.row)"
+                >编辑</el-button
+              >
+              <el-button
+                size="small"
+                type="danger"
+                link
+                @click="handleDelete(scope.$index, scope.row)"
+                >删除</el-button
+              >
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-      <el-table-column label="状态" align="center">
-        <template #default="scope">
-          <!-- 根据状态显示不同的标签颜色 -->
-          <el-tag :type="scope.row.status === '正常' ? 'success' : 'danger'">
-            {{ scope.row.status }}
-          </el-tag>
-        </template>
-      </el-table-column>
-
-      <el-table-column label="操作" align="center" width="180">
-        <template #default="scope">
-          <el-button
-            size="small"
-            type="primary"
-            link
-            @click="handleEdit(scope.row)"
-            >编辑</el-button
-          >
-          <el-button
-            size="small"
-            type="danger"
-            link
-            @click="handleDelete(scope.$index, scope.row)"
-            >删除</el-button
-          >
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <!-- 底部分页 -->
-    <div style="margin-top: 20px; display: flex; justify-content: flex-end">
-      <el-pagination
-        v-model:current-page="currentPage"
-        v-model:page-size="pageSize"
-        background
-        layout="total,prev, pager, next"
-        :total="tableData.length"
-      />
-    </div>
+      <!-- 底部页码 -->
+      <div style="margin-top: 20px; display: flex; justify-content: flex-end">
+        <el-pagination
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          background
+          layout="total, prev, pager, next"
+          :total="tableData.length"
+        />
+      </div>
+    </el-card>
   </div>
-  <UserForm ref="formRef" @success="handleSaveSuccess"></UserForm>
+
+  <UserForm ref="userFormRef" @success="handleSaveSuccess" />
 </template>
