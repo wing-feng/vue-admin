@@ -1,14 +1,23 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
 import axios from "axios";
 import { ElMessage, ElMessageBox } from "element-plus";
 import UserForm from "../components/UserForm.vue";
 
 // 模拟一些假数据
-const allData = ref([]);
-const formRef = ref(null);
-const searchKetword = ref("");
+const allData = ref<User[]>([]);
+const formRef = ref<any>(null);
+const searchKetword = ref<string>("");
 const isLoading = ref(false);
+
+//定义接口
+interface User {
+  id: number;
+  name: string;
+  age: number;
+  role: string;
+  status: string;
+}
 
 //使用computed实现实时过滤,查找用户
 const tableData = computed(() => {
@@ -24,11 +33,11 @@ const handleAdd = () => {
 };
 
 //编辑按钮逻辑
-const handleEdit = (row) => {
+const handleEdit = (row: User) => {
   formRef.value.open(row);
 };
 
-const handleSaveSuccess = (newDate) => {
+const handleSaveSuccess = (newDate: any) => {
   if (newDate.id) {
     const index = allData.value.findIndex((item) => item.id === newDate.id);
     if (index !== -1) allData.value[index] = newDate;
@@ -42,7 +51,7 @@ const handleSaveSuccess = (newDate) => {
 };
 
 //删除用户
-const handleDelete = (index, row) => {
+const handleDelete = (index: number, row: User) => {
   ElMessageBox.confirm(
     `确定要删除用户【${row.name}】吗？此操作不可恢复。`,
     "系统警告",
@@ -69,7 +78,7 @@ const fetchData = async () => {
   isLoading.value = true;
   try {
     const res = await axios.get("https://jsonplaceholder.typicode.com/users");
-    allData.value = res.data.map((user) => {
+    allData.value = res.data.map((user: any) => {
       return {
         id: user.id,
         name: user.name,
@@ -125,7 +134,7 @@ const pagedData = computed(() => {
         "
       >
         <el-input
-          v-model="searchKeyword"
+          v-model="searchKetword"
           placeholder="请输入用户名搜索"
           style="width: 250px"
         />
